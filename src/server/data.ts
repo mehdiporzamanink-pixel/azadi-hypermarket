@@ -1,0 +1,106 @@
+import 'server-only';
+import { cache } from 'react';
+import { revalidatePath } from 'next/cache';
+import seedCatalog from '../data/seed/catalog.json';
+import seedPhotos from '../data/seed/photos.json';
+import { seedContent } from '../data/seed/content';
+import { PRODUCT_BY_ID, fullName } from '../data/products';
+import { CATEGORIES, HIDDEN_SUBS, SUB, classify, type CategoryId, type SubId } from '../lib/classify';
+import { categoryOf, type Product, type Settings } from '../lib/product';
+import { cleanName, faName } from '../lib/text';
+import { read, write, type Doc } from './store';
+
+// ---------- شکل داده‌ها ----------
+/** ردیف اکسل: [بارکد، نام، قیمت به تومان، موجودی] */
+export type Row = [string, string, number, number];
+export interface Catalog { at: string; file: string; total: number; rows: Row[] }
+/** کارهای دستی مدیر روی یک کالا؛ با اکسل بعدی پاک نمی‌شود */
+export interface Edit { name?: string; sub?: SubId; photo?: string; hide?: boolean;
+  /** قیمت و موجودی دستی؛ فقط تا وقتی همان اکسل (at) روی سایت است اعتبار دارد */
+  fix?: { price: number; stock: number; at: string } }
+export type Edits = Record<string, Edit>;
+export interface Coupon { code: string; percent: number; on: boolean }
+export interface SiteSettings extends Settings { coupons: Coupon[] }
+export interface Post { id: string; type: 'image' | 'video'; src: string; poster?: string; caption: string; link?: string; at: string }
+export interface Article { slug: string; title: string; summary: string; body: string; cover?: string; at: string; draft?: boolean }
+export interface Content { posts: Post[]; articles: Article[] }
+
+const DEFAULTS: SiteSettings = {
+  deliveryFee: 50_000, freeDeliveryFrom: 700_000, openHour: 8, closeHour: 23,
+  coupons: [{ code: 'AZADI10', percent: 10, on: true }],
+};
+
+export const getCatalogDoc = cache(async () => (await read<Catalog>('catalog')) ?? (seedCatalog as unknown as Catalog));
+export const getEdits = cache(async () => (await read<Edits>('edits')) ?? {});
+export const getSettings = cache(async (): Promise<SiteSettings> => ({ ...DEFAULTS, ...(await read<Partial<SiteSettings>>('settings')) }));
+export const getContent = cache(async () => (await read<Content>('content')) ?? seedContent);
+
+// ---------- کاتالوگ ----------
+/** قیمت یا موجودی‌ای که تقریباً حتماً اشتباه تایپی است؛ چنین کالایی روی سایت نمی‌آید */
+export const oddPrice = (price: number) => price < 1_000;
+export const oddStock = (stock: number) => stock < 0 || stock > 20_000;
+
+const PHOTOS = seedPhotos as Record<string, string>;
+
+export interface AdminItem extends Product { hidden: boolean; odd: boolean; edited: boolean }
+
+export function buildItem([id, raw, xlsPrice, xlsStock]: Row, saved: Edit = {}, at = ''): AdminItem {
+  const { fix, ...rest } = saved;
+  const e: Edit = fix?.at === at ? saved : rest;
+  const { price, stock } = e.fix ?? { price: xlsPrice, stock: xlsStock };
+  const show = PRODUCT_BY_ID.get(id);
+  const sub = e.sub && SUB.has(e.sub) ? e.sub : classify(raw);
+  const item: AdminItem = {
+    id, name: e.name || (show ? fullName(show) : cleanName(raw)), sub, price, stock,
+    hidden: e.hide ?? HIDDEN_SUBS.has(sub), odd: oddPrice(price) || oddStock(stock), edited: Object.keys(e).length > 0,
+  };
+  const photo = e.photo || PHOTOS[id];
+  if (photo) item.photo = photo;
+  return item;
+}
+
+export const getAllItems = cache(async () => {
+  const [{ rows, at }, edits] = await Promise.all([getCatalogDoc(), getEdits()]);
+  return rows.map((r) => buildItem(r, edits[r[0]], at));
+});
+
+const rank = (p: Product) => (p.photo ? 0 : PRODUCT_BY_ID.has(p.id) ? 1 : 2);
+
+/** فقط چیزی که مشتری باید ببیند */
+export const getProducts = cache(async (): Promise<Product[]> =>
+  (await getAllItems())
+    .filter((i) => !i.hidden && !i.odd && i.stock > 0)
+    .map(({ id, name, sub, price, stock, photo }) => ({ id, name: faName(name), sub, price, stock, ...(photo && { photo }) }))
+    .sort((a, b) => rank(a) - rank(b) || Math.min(b.stock, 30) - Math.min(a.stock, 30)));
+
+export const getProduct = cache(async (id: string) => (await getProducts()).find((p) => p.id === id));
+export const getCategory = async (c: CategoryId) => (await getProducts()).filter((p) => categoryOf(p) === c);
+
+/** چند کالای متنوع از هر دسته برای صفحه‌ی اول: از هر زیرقفسه نوبتی یکی */
+export function variety(items: Product[], n: number) {
+  const groups = new Map<string, Product[]>();
+  for (const p of items) groups.set(p.sub, [...(groups.get(p.sub) ?? []), p]);
+  const lanes = [...groups.values()];
+  const out: Product[] = [];
+  const first = items.filter((p) => PRODUCT_BY_ID.has(p.id)).slice(0, n);
+  out.push(...first);
+  for (let i = 0; out.length < n && i < 60; i++)
+    for (const lane of lanes) if (lane[i] && out.length < n && !out.includes(lane[i])) out.push(lane[i]);
+  return out;
+}
+
+export const getShelves = cache(async () => {
+  const all = await getProducts();
+  return CATEGORIES.map((c) => {
+    const items = all.filter((p) => categoryOf(p) === c.id);
+    return { id: c.id, count: items.length, items: variety(items, 12) };
+  }).filter((s) => s.count > 0);
+});
+
+// ---------- ذخیره ----------
+export async function save(doc: Doc, data: unknown) {
+  await write(doc, data);
+  refresh();
+}
+/** همه‌ی صفحه‌های ساخته‌شده با داده‌ی تازه دوباره ساخته می‌شوند */
+export const refresh = () => { revalidatePath('/', 'layout'); };

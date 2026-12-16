@@ -1,0 +1,12 @@
+node_modules
+.next
+*.tsbuildinfo
+next-env.d.ts
+.env*
+.vercel
+.data
+# اکسل خام فروشگاه قیمت عمده و شرکتی دارد؛ وارد مخزن نشود
+*.xls
+*.xlsx
+# عکس و ویدئوی خام؛ نسخه‌ی آماده‌ی وب در public است
+عکسها
