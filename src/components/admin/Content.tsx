@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import type { Article, Post } from '../../server/data';
 import { faDate } from '../../lib/shop';
+import { fa } from '../../lib/text';
 import { RichText } from '../RichText';
 import type { TabProps } from './Admin';
 import { ApiError, call, sendMedia, shrink, videoPoster } from './api';
@@ -12,6 +13,7 @@ export function Posts({ s, run, busy }: TabProps) {
   const [view, setView] = useState('');
   const [caption, setCaption] = useState('');
   const [link, setLink] = useState('');
+  const [sent, setSent] = useState(0);
   const { posts, articles } = s.content;
   const put = (next: Post[]) => call('content', { posts: next, articles });
 
@@ -26,11 +28,12 @@ export function Posts({ s, run, busy }: TabProps) {
       const video = file.type.startsWith('video/');
       if (video && file.type !== 'video/mp4') throw new ApiError('ویدئو باید MP4 باشه. همون که از اینستاگرام ذخیره می‌شه خوبه.');
       const id = `p${Date.now().toString(36)}`;
-      const src = await sendMedia(video ? file : await shrink(file, 1400, false), id, s.blob);
+      const src = await sendMedia(video ? file : await shrink(file, 1400, false), id, s.blob, setSent);
       const frame = video ? await videoPoster(file) : null;
       const poster = frame ? await sendMedia(frame, `${id}-cover`, s.blob) : undefined;
       await put([{ id, type: video ? 'video' : 'image', src, poster, caption, link: link || undefined, at: new Date().toISOString() }, ...posts]);
     }, 'پست رفت روی سایت.');
+    setSent(0);
     if (ok) { choose(); setCaption(''); setLink(''); }
   };
   const move = (i: number, d: number) => { const n = [...posts]; [n[i], n[i + d]] = [n[i + d], n[i]]; return run(() => put(n), 'جاش عوض شد.'); };
@@ -47,7 +50,8 @@ export function Posts({ s, run, busy }: TabProps) {
         <div>
           <label>متن پست<textarea rows={4} value={caption} onChange={(e) => setCaption(e.target.value)} /></label>
           <label>لینک پست در اینستاگرام، اگه داری<input type="url" dir="ltr" placeholder="https://instagram.com/p/…" value={link} onChange={(e) => setLink(e.target.value)} /></label>
-          <button type="button" className="btn btn-orange" disabled={!file || busy} onClick={add}>{busy ? 'داره می‌ره…' : 'بذار روی سایت'}</button>
+          <button type="button" className="btn btn-orange" disabled={!file || busy} onClick={add}>{busy ? (sent ? `${fa(sent)}٪ فرستاده شد` : 'داره می‌ره…') : 'بذار روی سایت'}</button>
+          {busy && file?.type.startsWith('video/') && <p>تا تموم شدنش این صفحه رو نبند. ویدئوی بزرگ با اینترنت کند چند دقیقه طول می‌کشه.</p>}
         </div>
       </div>
       <ul className="adm-posts">

@@ -47,10 +47,10 @@ export async function shrink(file: Blob, max: number, square: boolean): Promise<
   return new Promise((res) => c.toBlob((b) => res(b && b.type === 'image/webp' ? b : null!), 'image/webp', 0.84)).then((b) => (b as Blob | null) ?? new Promise<Blob>((res) => c.toBlob((x) => res(x!), 'image/jpeg', 0.86)));
 }
 
-export async function sendMedia(blob: Blob, label: string, useBlob: boolean): Promise<string> {
-  if (useBlob && blob.size > 4e6) { // سقف بدنه‌ی درخواست ورسل ۴٫۵ مگابایت است
+export async function sendMedia(blob: Blob, label: string, useBlob: boolean, onProgress?: (percent: number) => void): Promise<string> {
+  if (useBlob && (blob.type === 'video/mp4' || blob.size > 4e6)) { // سقف بدنه‌ی درخواست ورسل ۴٫۵ مگابایت است
     const { upload } = await import('@vercel/blob/client');
-    return (await upload(`media/${label}.mp4`, blob, { access: 'public', handleUploadUrl: '/api/admin/blob', contentType: blob.type })).url;
+    return (await upload(`media/${label}.mp4`, blob, { access: 'public', handleUploadUrl: '/api/admin/blob', contentType: blob.type, onUploadProgress: (e) => onProgress?.(Math.floor(e.percentage)) })).url;
   }
   return (await call<{ url: string }>('media', blob, `?label=${encodeURIComponent(label)}`)).url;
 }
