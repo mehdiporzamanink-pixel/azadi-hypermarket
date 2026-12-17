@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(SHOP.url),
   title: { default: 'هایپرمارکت آزادی کرمان | خرید آنلاین با ارسال سریع', template: '%s | هایپرمارکت آزادی' },
   description,
-  alternates: { canonical: './' },
   openGraph: { type: 'website', locale: 'fa_IR', siteName: SHOP.name, title: `${SHOP.name}، ${SHOP.slogan}`, description, images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'ماکت هایپرمارکت آزادی' }] },
   twitter: { card: 'summary_large_image' },
   icons: { icon: '/icon.png', apple: '/icon.png' },

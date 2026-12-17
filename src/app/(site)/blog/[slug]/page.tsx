@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RichText } from '../../../../components/RichText';
+import { pageMeta } from '../../../../lib/seo';
 import { SHOP, faDate } from '../../../../lib/shop';
 import { getContent } from '../../../../server/data';
 
@@ -14,7 +15,7 @@ const find = async (params: Props['params']) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = await find(params);
-  return a ? { title: a.title, description: a.summary, alternates: { canonical: `/blog/${encodeURIComponent(a.slug)}` } } : {};
+  return a ? pageMeta({ title: a.title, description: a.summary, path: `/blog/${encodeURIComponent(a.slug)}`, image: a.cover }) : {};
 }
 
 export default async function ArticlePage({ params }: Props) {

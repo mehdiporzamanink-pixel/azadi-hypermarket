@@ -98,8 +98,9 @@ export function Hero({ shelves }: { shelves: { id: CategoryId; count: number; it
   return (
     <section className={`hero${dept ? ' hero-in' : ''}`} aria-label="فروشگاه آزادی">
       <div className="hero-copy" inert={!!dept}>
-        <h1>وقتت رو صرف کارهای مهم‌ترت کن</h1>
-        <p>خرید خونه با ما. از همین قفسه‌ها بردار، توی کرمان زیر {fa(SHOP.deliveryMinutes)} دقیقه می‌رسونیم دم در.</p>
+        <h1>سوپرمارکت آنلاین کرمان</h1>
+        <strong>{SHOP.slogan}</strong>
+        <p>خرید خونه با ما. از همین قفسه‌ها بردار، زیر {fa(SHOP.deliveryMinutes)} دقیقه می‌رسونیم دم در.</p>
         <div className="hero-cta">
           <a className="btn btn-black" href="#shelves">شروع خرید</a>
           <a className="btn btn-white" href="#list">لیست خریدم رو بنویسم</a>

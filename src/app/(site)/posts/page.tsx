@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { PostCard } from '../../../components/PostCard';
+import { pageMeta } from '../../../lib/seo';
 import { SHOP } from '../../../lib/shop';
 import { getContent } from '../../../server/data';
 
-export const metadata: Metadata = { title: 'پست‌های آزادی', description: 'ویدئوها و پست‌های اینستاگرام هایپرمارکت آزادی کرمان، همین‌جا.', alternates: { canonical: '/posts' } };
+export const metadata: Metadata = pageMeta({ title: 'پست‌های آزادی', description: 'ویدئوها و پست‌های اینستاگرام هایپرمارکت آزادی کرمان، همین‌جا.', path: '/posts' });
 
 export default async function PostsPage() {
   const { posts } = await getContent();

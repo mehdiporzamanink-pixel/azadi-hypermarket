@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Visit } from '../../../components/Visit';
+import { pageMeta } from '../../../lib/seo';
 import { SHOP, fa } from '../../../lib/shop';
 import { getProducts, getSettings } from '../../../server/data';
 
-export const metadata: Metadata = { title: 'درباره‌ی ما', description: 'داستان هایپرمارکت آزادی کرمان و مؤسسینش.', alternates: { canonical: '/about' } };
+export const metadata: Metadata = pageMeta({ title: 'درباره‌ی ما', description: 'داستان هایپرمارکت آزادی کرمان و مؤسسینش.', path: '/about' });
 
 export default async function AboutPage() {
   const [items, { coupons: _, ...s }] = await Promise.all([getProducts(), getSettings()]);

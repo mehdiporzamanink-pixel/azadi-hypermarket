@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { OUR_FAULT, RETURN_RULES } from '../../../lib/rules';
+import { pageMeta } from '../../../lib/seo';
 import { SHOP } from '../../../lib/shop';
 
-export const metadata: Metadata = { title: 'شرایط برگشت کالا', description: 'تا ۲۴ ساعت بعد از تحویل می‌تونی کالا رو برگردونی، به شرط سالم بودن بسته‌بندی و مخدوش نشدن کالا.', alternates: { canonical: '/returns' } };
+export const metadata: Metadata = pageMeta({ title: 'شرایط برگشت کالا', description: 'تا ۲۴ ساعت بعد از تحویل می‌تونی کالا رو برگردونی، به شرط سالم بودن بسته‌بندی و مخدوش نشدن کالا.', path: '/returns' });
 
 export default function ReturnsPage() {
   return (

@@ -5,7 +5,7 @@ import seedCatalog from '../data/seed/catalog.json';
 import seedPhotos from '../data/seed/photos.json';
 import { seedContent } from '../data/seed/content';
 import { PRODUCT_BY_ID, fullName } from '../data/products';
-import { CATEGORIES, HIDDEN_SUBS, SUB, classify, type CategoryId, type SubId } from '../lib/classify';
+import { CATEGORIES, HIDDEN_SUBS, SUB, SUBS, classify, type CategoryId, type SubId } from '../lib/classify';
 import { categoryOf, type Product, type Settings } from '../lib/product';
 import { cleanName, faName } from '../lib/text';
 import { read, write, type Doc } from './store';
@@ -75,6 +75,15 @@ export const getProducts = cache(async (): Promise<Product[]> =>
 
 export const getProduct = cache(async (id: string) => (await getProducts()).find((p) => p.id === id));
 export const getCategory = async (c: CategoryId) => (await getProducts()).filter((p) => categoryOf(p) === c);
+
+/** قفسه‌هایی که الان کالا دارند، با تعداد و ارزان‌ترین قیمت */
+export const getSubs = cache(async () => {
+  const all = await getProducts();
+  return SUBS.map((s) => {
+    const prices = all.filter((p) => p.sub === s.id).map((p) => p.price);
+    return { ...s, count: prices.length, from: Math.min(...prices) };
+  }).filter((s) => s.count > 0);
+});
 
 /** چند کالای متنوع از هر دسته برای صفحه‌ی اول: از هر زیرقفسه نوبتی یکی */
 export function variety(items: Product[], n: number) {

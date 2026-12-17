@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { pageMeta } from '../../../lib/seo';
 import { faDate } from '../../../lib/shop';
 import { getContent } from '../../../server/data';
 
-export const metadata: Metadata = { title: 'بلاگ', description: 'نکته‌های خرید، نگهداری و آشپزخونه از هایپرمارکت آزادی کرمان.', alternates: { canonical: '/blog' } };
+export const metadata: Metadata = pageMeta({ title: 'بلاگ', description: 'نکته‌های خرید، نگهداری و آشپزخونه از هایپرمارکت آزادی کرمان.', path: '/blog' });
 
 export default async function BlogPage() {
   const articles = (await getContent()).articles.filter((a) => !a.draft);

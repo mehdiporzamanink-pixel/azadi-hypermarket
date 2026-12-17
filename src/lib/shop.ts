@@ -15,6 +15,10 @@ export const SHOP = {
   returnHours: 24,
 };
 
+/** راه‌های پرداخت؛ اولی پیش‌فرض فرم سفارش است */
+export const PAYMENTS = ['کارت‌خوان دم در', 'کارت‌به‌کارت', 'نقدی'] as const;
+export const PAY_TEXT = 'کارت‌خوان دم در، کارت‌به‌کارت یا نقدی';
+
 /** ساعت کرمان، مستقل از ساعت دستگاه مشتری */
 export function isOpenNow(s: Settings, now = new Date()) {
   const h = Number(new Intl.DateTimeFormat('en-US', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Tehran' }).format(now));

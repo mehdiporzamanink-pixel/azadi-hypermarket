@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Crumbs } from '../../../../components/Crumbs';
 import { PackViewer } from '../../../../components/PackViewer';
 import { Cell } from '../../../../components/Shelves';
 import { AddControl } from '../../../../components/ui';
 import { PRODUCTS, PRODUCT_BY_ID } from '../../../../data/products';
 import { CATEGORIES, SUB } from '../../../../lib/classify';
 import { categoryOf, imageOf } from '../../../../lib/product';
-import { SHOP, fa, toman } from '../../../../lib/shop';
+import { productCard, pageMeta } from '../../../../lib/seo';
+import { PAY_TEXT, SHOP, fa, toman } from '../../../../lib/shop';
 import { getCategory, getProduct } from '../../../../server/data';
 
 type Props = { params: Promise<{ id: string }> };
@@ -17,11 +19,10 @@ export const generateStaticParams = () => PRODUCTS.map((p) => ({ id: p.id }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct((await params).id);
   if (!p) return {};
-  return {
-    title: p.name,
+  return pageMeta({
+    title: p.name, shareTitle: `${p.name}، ${toman(p.price)} تومان`, path: `/product/${p.id}`, image: productCard(p),
     description: `خرید ${p.name} به قیمت ${toman(p.price)} تومان از هایپرمارکت آزادی، ارسال زیر ${fa(SHOP.deliveryMinutes)} دقیقه در کرمان.`,
-    alternates: { canonical: `/product/${p.id}` },
-  };
+  });
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -44,7 +45,7 @@ export default async function ProductPage({ params }: Props) {
       <div className="pp-top">
         <PackViewer p={p} />
         <div className="pp-info">
-          <Link className="link" href={`/c/${cat.id}?sub=${sub.id}`}>قفسه‌ی {sub.name}</Link>
+          <Crumbs trail={[[cat.name, `/c/${cat.id}`], [sub.name, `/c/${cat.id}/${sub.id}`], [p.name, `/product/${p.id}`]]} />
           <h1>{show ? show.name : p.name}</h1>
           <dl>
             {show?.brand && <div><dt>برند</dt><dd>{show.brand}</dd></div>}
@@ -53,6 +54,7 @@ export default async function ProductPage({ params }: Props) {
           </dl>
           <p className="pp-price">{toman(p.price)}<small>تومان</small></p>
           <AddControl p={p} big />
+          <p className="pp-note">پرداخت: {PAY_TEXT}.</p>
           <p className="pp-note">
             توی کرمان زیر {fa(SHOP.deliveryMinutes)} دقیقه می‌رسه و تا {fa(SHOP.returnHours)} ساعت می‌تونی برش گردونی، <Link href="/returns">با این شرایط</Link>.
             {!p.photo && ' تصویر بسته نمادینه.'}

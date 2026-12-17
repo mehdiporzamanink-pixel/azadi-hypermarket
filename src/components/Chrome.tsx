@@ -14,6 +14,7 @@ export async function Chrome({ children }: { children: ReactNode }) {
     image: `${SHOP.url}/og.jpg`, telephone: '+98' + SHOP.phone.slice(1), email: SHOP.email, areaServed: 'کرمان',
     address: { '@type': 'PostalAddress', streetAddress: SHOP.address, addressLocality: 'کرمان', addressCountry: 'IR' },
     openingHours: `Mo-Su ${String(s.openHour).padStart(2, '0')}:00-${String(s.closeHour).padStart(2, '0')}:00`,
+    currenciesAccepted: 'IRR', paymentAccepted: 'Debit Card, Bank Transfer, Cash',
     sameAs: [`https://instagram.com/${SHOP.instagram}`],
   };
   return (
