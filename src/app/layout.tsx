@@ -19,7 +19,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="fa" dir="rtl">
       <head>
-        <link rel="preload" href="/fonts/lalezar-zwnj.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/lalezar-fa.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/vazirmatn.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>{children}</body>
