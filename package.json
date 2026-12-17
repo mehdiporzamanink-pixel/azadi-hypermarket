@@ -8,10 +8,10 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "render": "node scripts/render.mjs",
-    "share": "node scripts/share.mjs"
+    "share": "node scripts/share.mjs",
+    "storage": "node scripts/storage.mjs"
   },
   "dependencies": {
-    "@vercel/blob": "^2.9.0",
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

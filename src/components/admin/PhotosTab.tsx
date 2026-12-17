@@ -18,7 +18,7 @@ export function PhotosTab({ s, run, busy }: TabProps) {
   const list = useMemo(() => live.filter((i) => (q ? matcher(q)(i) : !i.photo)).sort((a, b) => b.stock - a.stock), [live, q]);
 
   const one = (i: Item, file?: File) => file && run(async () => {
-    const url = await sendMedia(await shrink(file, 900, true), i.id, s.blob);
+    const url = await sendMedia(await shrink(file, 900, true), i.id, s.direct);
     await call('edits', { edits: { [i.id]: { photo: url } } });
   }, `عکس «${faName(i.name)}» نشست روی سایت.`);
 
@@ -41,7 +41,7 @@ export function PhotosTab({ s, run, busy }: TabProps) {
       try {
         for (const [n, [id, f]] of jobs.entries()) {
           setWork(`عکس ${fa(n + 1)} از ${fa(jobs.length)}`);
-          try { edits[id] = { photo: await sendMedia(await shrink(f, 900, true), id, s.blob) }; }
+          try { edits[id] = { photo: await sendMedia(await shrink(f, 900, true), id, s.direct) }; }
           catch (e) { if (n === 0 && jobs.length === 1) throw e; setMissed((x) => [...x, f.name]); }
           if (n % 25 === 24) await flush();
         }

@@ -1,6 +1,6 @@
 import { mediaType, readMedia } from '../../../server/store';
 
-/** عکس و ویدئوهای پنل وقتی سایت روی سیستم محلی است؛ روی ورسل مستقیم از Blob می‌آیند */
+/** عکس و ویدئوهای پنل وقتی داده روی دیسک خود سایت است؛ با Supabase مستقیم از آن‌جا می‌آیند */
 export async function GET(req: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;
   const buf = await readMedia(file);

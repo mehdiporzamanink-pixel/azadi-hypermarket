@@ -7,10 +7,10 @@ const TEXT: Record<string, string> = {
   WRONG: 'رمز درست نیست.',
   TOO_MANY: 'چند بار پشت هم اشتباه زدی. ده دقیقه‌ی دیگه دوباره امتحان کن.',
   NO_PASSWORD: 'هنوز رمزی برای پنل تعیین نشده.',
-  STORE_DOWN: 'انبار داده‌ی سایت (Vercel Blob) الان بسته‌ست، پس پنل باز نمی‌شه. فروشگاه برای مشتری‌ها بازه و سفارش می‌گیره.',
-  NO_STORAGE: 'انبار ذخیره‌سازی ورسل (Blob) هنوز وصل نشده، پس چیزی ذخیره نمی‌شه.',
+  STORE_DOWN: 'انبار داده‌ی سایت الان جواب نمی‌ده، پس پنل باز نمی‌شه. فروشگاه برای مشتری‌ها بازه و سفارش می‌گیره.',
+  NO_STORAGE: 'انبار داده‌ی سایت هنوز وصل نشده، پس چیزی ذخیره نمی‌شه.',
   BAD_TYPE: 'این نوع فایل رو نمی‌شناسیم. عکس باید JPG، PNG یا WebP باشه و ویدئو MP4.',
-  TOO_BIG: 'این فایل خیلی بزرگه. زیر ۸۰ مگابایت باشه.',
+  TOO_BIG: 'این فایل خیلی بزرگه. زیر ۵۰ مگابایت باشه.',
   EMPTY: 'توی این فایل کالایی پیدا نشد.',
   NOTHING: 'نسخه‌ی قبلی‌ای برای برگشتن نیست.',
 };
@@ -48,12 +48,21 @@ export async function shrink(file: Blob, max: number, square: boolean): Promise<
   return new Promise((res) => c.toBlob((b) => res(b && b.type === 'image/webp' ? b : null!), 'image/webp', 0.84)).then((b) => (b as Blob | null) ?? new Promise<Blob>((res) => c.toBlob((x) => res(x!), 'image/jpeg', 0.86)));
 }
 
-export async function sendMedia(blob: Blob, label: string, useBlob: boolean, onProgress?: (percent: number) => void): Promise<string> {
-  if (useBlob && (blob.type === 'video/mp4' || blob.size > 4e6)) { // سقف بدنه‌ی درخواست ورسل ۴٫۵ مگابایت است
-    const { upload } = await import('@vercel/blob/client');
-    return (await upload(`media/${label}.mp4`, blob, { access: 'public', handleUploadUrl: '/api/admin/blob', contentType: blob.type, onUploadProgress: (e) => onProgress?.(Math.floor(e.percentage)) })).url;
-  }
-  return (await call<{ url: string }>('media', blob, `?label=${encodeURIComponent(label)}`)).url;
+export async function sendMedia(file: Blob, label: string, direct: boolean, onProgress?: (percent: number) => void): Promise<string> {
+  if (file.size > 50e6) throw new ApiError(TEXT.TOO_BIG);
+  if (!direct || file.type !== 'video/mp4') return (await call<{ url: string }>('media', file, `?label=${encodeURIComponent(label)}`)).url;
+  const to = await call<{ put: string; url: string }>('sign', { label });
+  await new Promise<void>((res, rej) => { // fetch درصد آپلود را نمی‌دهد
+    const x = new XMLHttpRequest();
+    x.open('PUT', to.put);
+    x.setRequestHeader('content-type', file.type);
+    x.setRequestHeader('cache-control', 'max-age=31536000');
+    x.upload.onprogress = (e) => onProgress?.(Math.floor((e.loaded / e.total) * 100));
+    x.onload = () => (x.status < 300 ? res() : rej(new ApiError('ویدئو فرستاده نشد. یه بار دیگه امتحان کن.')));
+    x.onerror = () => rej(new ApiError('وسط فرستادن ویدئو اینترنت قطع شد. دوباره امتحان کن.'));
+    x.send(file);
+  });
+  return to.url;
 }
 
 /** یک قاب از ویدئو برای تصویر روی جلد */

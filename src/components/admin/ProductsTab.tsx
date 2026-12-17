@@ -48,7 +48,7 @@ export function ProductsTab({ s, run, busy }: TabProps) {
               <span>{faName(i.name)}<small>{SUB.get(i.sub)!.name}{i.hidden && '، پنهان'}{i.odd && '، عددش رو نگاه کن'}</small></span>
               <span className="adm-price">{toman(i.price)}<small>موجودی <bdi dir="ltr">{fa(i.stock)}</bdi></small></span>
             </button>
-            {open === i.id && <Editor i={i} run={run} busy={busy} blob={s.blob} close={() => setOpen('')} />}
+            {open === i.id && <Editor i={i} run={run} busy={busy} direct={s.direct} close={() => setOpen('')} />}
           </li>
         ))}
       </ul>
@@ -57,7 +57,7 @@ export function ProductsTab({ s, run, busy }: TabProps) {
   );
 }
 
-function Editor({ i, run, busy, blob, close }: { i: Item; run: TabProps['run']; busy: boolean; blob: boolean; close: () => void }) {
+function Editor({ i, run, busy, direct, close }: { i: Item; run: TabProps['run']; busy: boolean; direct: boolean; close: () => void }) {
   const [name, setName] = useState(i.name);
   const [sub, setSub] = useState<string>(i.sub);
   const [price, setPrice] = useState(i.price);
@@ -74,7 +74,7 @@ function Editor({ i, run, busy, blob, close }: { i: Item; run: TabProps['run']; 
   }, 'ذخیره شد.').then((ok) => ok && close());
 
   const photo = (file?: File) => file && run(async () => {
-    const url = await sendMedia(await shrink(file, 900, true), i.id, blob);
+    const url = await sendMedia(await shrink(file, 900, true), i.id, direct);
     await call('edits', { edits: { [i.id]: { photo: url } } });
   }, 'عکسش نشست روی سایت.');
 

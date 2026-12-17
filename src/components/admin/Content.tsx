@@ -28,9 +28,9 @@ export function Posts({ s, run, busy }: TabProps) {
       const video = file.type.startsWith('video/');
       if (video && file.type !== 'video/mp4') throw new ApiError('ویدئو باید MP4 باشه. همون که از اینستاگرام ذخیره می‌شه خوبه.');
       const id = `p${Date.now().toString(36)}`;
-      const src = await sendMedia(video ? file : await shrink(file, 1400, false), id, s.blob, setSent);
+      const src = await sendMedia(video ? file : await shrink(file, 1400, false), id, s.direct, setSent);
       const frame = video ? await videoPoster(file) : null;
-      const poster = frame ? await sendMedia(frame, `${id}-cover`, s.blob) : undefined;
+      const poster = frame ? await sendMedia(frame, `${id}-cover`, s.direct) : undefined;
       await put([{ id, type: video ? 'video' : 'image', src, poster, caption, link: link || undefined, at: new Date().toISOString() }, ...posts]);
     }, 'پست رفت روی سایت.');
     setSent(0);
@@ -83,7 +83,7 @@ export function Articles({ s, run, busy }: TabProps) {
     return (
       <Writer
         key={edit.old ?? 'new'}
-        first={edit.a} isNew={edit.old === null} busy={busy} blob={s.blob} run={run}
+        first={edit.a} isNew={edit.old === null} busy={busy} direct={s.direct} run={run}
         back={() => setEdit(null)}
         save={(a) => put(edit.old === null ? [a, ...articles] : articles.map((x) => (x.slug === edit.old ? a : x)))}
       />
@@ -107,9 +107,9 @@ export function Articles({ s, run, busy }: TabProps) {
   );
 }
 
-interface WriterProps { first: Article; isNew: boolean; busy: boolean; blob: boolean; back: () => void; run: TabProps['run']; save: (a: Article) => Promise<unknown> }
+interface WriterProps { first: Article; isNew: boolean; busy: boolean; direct: boolean; back: () => void; run: TabProps['run']; save: (a: Article) => Promise<unknown> }
 
-function Writer({ first, isNew, busy, blob, back, run, save }: WriterProps) {
+function Writer({ first, isNew, busy, direct, back, run, save }: WriterProps) {
   const [a, setA] = useState(first);
   const box = useRef<HTMLTextAreaElement>(null);
   const set = (p: Partial<Article>) => setA((x) => ({ ...x, ...p }));
@@ -122,7 +122,7 @@ function Writer({ first, isNew, busy, blob, back, run, save }: WriterProps) {
     const p = x + lead.length + before.length;
     requestAnimationFrame(() => { t.focus(); t.setSelectionRange(p, p + text.length); });
   };
-  const cover = (f?: File) => f && run(async () => { set({ cover: await sendMedia(await shrink(f, 1400, false), 'cover', blob) }); }, 'عکس آماده‌ست. یادت نره ذخیره کنی.');
+  const cover = (f?: File) => f && run(async () => { set({ cover: await sendMedia(await shrink(f, 1400, false), 'cover', direct) }); }, 'عکس آماده‌ست. یادت نره ذخیره کنی.');
   const done = (draft: boolean) => run(() => save({ ...a, draft }), draft ? 'پیش‌نویس ذخیره شد.' : 'نوشته رفت روی سایت.').then((ok) => ok && back());
 
   return (

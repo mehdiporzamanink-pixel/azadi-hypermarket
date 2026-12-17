@@ -8,7 +8,7 @@ import { PRODUCT_BY_ID, fullName } from '../data/products';
 import { CATEGORIES, HIDDEN_SUBS, SUB, SUBS, classify, type CategoryId, type SubId } from '../lib/classify';
 import { categoryOf, type Product, type Settings } from '../lib/product';
 import { cleanName, faName } from '../lib/text';
-import { readAll, useBlob, write, type Doc, type Saved } from './store';
+import { readAll, useCloud, write, type Doc, type Saved } from './store';
 
 // ---------- شکل داده‌ها ----------
 /** ردیف اکسل: [بارکد، نام، قیمت به تومان، موجودی] */
@@ -41,7 +41,7 @@ let downUntil = 0;
 /** انبار در دسترس نباشد، فروشگاه با داده‌ی همراه پروژه باز می‌ماند و بعداً خودش دوباره سر می‌زند */
 const saved = cache(async (): Promise<Saved> => {
   const none: Saved = { docs: {}, catalogVersions: 0 };
-  if (!useBlob) return readAll();
+  if (!useCloud) return readAll();
   if (Date.now() < downUntil) return none;
   try { return await kept(); } catch (e) {
     console.error('store down, using bundled data', e);

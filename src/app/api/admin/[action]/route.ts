@@ -1,4 +1,3 @@
-import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { SUB } from '../../../../lib/classify';
 import { cleanId } from '../../../../lib/product';
 import { adminReady, isAdmin, login, logout } from '../../../../server/auth';
@@ -6,7 +5,8 @@ import {
   openStore, refresh, save,
   type Article, type Catalog, type Content, type Edit, type Post, type Row, type SiteSettings,
 } from '../../../../server/data';
-import { canWrite, saveMedia, undo } from '../../../../server/store';
+import { canWrite, mediaName, saveMedia, undo, useCloud } from '../../../../server/store';
+import { signUpload } from '../../../../server/supabase';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ action: string }> };
@@ -62,7 +62,7 @@ function cleanContent(v: { posts?: unknown; articles?: unknown }): Content {
 
 async function state() {
   const { catalog: doc, items, settings, content, backups } = await openStore();
-  return { catalog: { at: doc.at, file: doc.file, total: doc.total }, items, settings, content, canUndo: backups > 0, canWrite, blob: !!process.env.BLOB_READ_WRITE_TOKEN };
+  return { catalog: { at: doc.at, file: doc.file, total: doc.total }, items, settings, content, canUndo: backups > 0, canWrite, direct: useCloud };
 }
 export type AdminState = Awaited<ReturnType<typeof state>>;
 
@@ -75,18 +75,6 @@ export async function GET(_: Request, { params }: Ctx) {
 export async function POST(req: Request, { params }: Ctx) {
   const { action } = await params;
 
-  if (action === 'blob') { // آپلود مستقیم فایل بزرگ از مرورگر به Blob
-    const body = (await req.json()) as HandleUploadBody;
-    try {
-      return Response.json(await handleUpload({
-        body, request: req,
-        onBeforeGenerateToken: async () => {
-          if (!(await isAdmin())) throw new Error('LOGIN');
-          return { allowedContentTypes: ['image/webp', 'image/jpeg', 'image/png', 'video/mp4'], maximumSizeInBytes: 80e6, addRandomSuffix: true };
-        },
-      }));
-    } catch { return fail('LOGIN', 401); }
-  }
   // فرم سایت‌های دیگر نمی‌تواند این سرآیند را بفرستد
   if (req.headers.get('x-azadi') !== '1') return fail('BAD_REQUEST', 403);
 
@@ -106,7 +94,7 @@ export async function POST(req: Request, { params }: Ctx) {
   try {
     if (action === 'media') {
       const buf = await req.arrayBuffer();
-      if (buf.byteLength > 80e6) return fail('TOO_BIG', 413);
+      if (buf.byteLength > 50e6) return fail('TOO_BIG', 413);
       return ok({ url: await saveMedia(new Uint8Array(buf), new URL(req.url).searchParams.get('label') ?? '') });
     }
     if (action === 'undo') {
@@ -115,6 +103,7 @@ export async function POST(req: Request, { params }: Ctx) {
       return ok();
     }
     const body = (await req.json()) as Record<string, unknown>;
+    if (action === 'sign') return ok(await signUpload(mediaName(str(body.label, 60), 'mp4'))); // ویدئو مستقیم از مرورگر به انبار می‌رود
     if (action === 'catalog') {
       const rows = readRows(body.rows);
       if (!rows?.length) return fail('EMPTY');
