@@ -17,7 +17,7 @@ const { outputFiles } = await build({
   bundle: true, write: false, format: 'iife', target: 'es2022',
 });
 const html = `<!doctype html><html dir="rtl"><style>
-@font-face{font-family:Lalezar;src:url(/fonts/lalezar.woff2)}
+@font-face{font-family:Lalezar;src:url(/fonts/lalezar-zwnj.woff2)}
 @font-face{font-family:Vazirmatn;font-weight:100 900;src:url(/fonts/vazirmatn.woff2)}
 </style><body><script src="/entry.js"></script></body></html>`;
 const server = createServer(async (req, res) => {

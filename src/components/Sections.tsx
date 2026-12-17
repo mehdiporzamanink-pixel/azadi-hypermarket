@@ -80,7 +80,10 @@ export function Footer() {
       <p className="foot-note">
         بعضی کالاها هنوز عکس واقعی ندارن و تصویرشون نمادینه. نام، قیمت و موجودی از خود فروشگاه میاد. بعضی عکس‌ها از <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> با مجوز CC BY-SA.
       </p>
-      <p className="foot-by">توسعه و طراحی سایت توسط <a href="https://epo-platform.vercel.app" target="_blank" rel="noopener">آکادمی <bdi>EPo</bdi></a></p>
+      <p className="foot-by">
+        <svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#fff" /><path d="M22 16h22v8H31.5v4H42v8H31.5v4H44v8H22z" fill="#1e3a8a" /></svg>
+        <span>توسعه و طراحی سایت توسط <a href="https://epo-platform.vercel.app" target="_blank" rel="noopener">آکادمی <bdi>EPo</bdi></a></span>
+      </p>
     </footer>
   );
 }
