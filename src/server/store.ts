@@ -9,7 +9,7 @@ import { del, list, put } from '@vercel/blob';
  */
 const KEEP = 12;
 const DIR = path.join(/* turbopackIgnore: true */ process.cwd(), '.data');
-const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
+export const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
 /** روی ورسل بدون Blob چیزی نمی‌شود ذخیره کرد */
 export const canWrite = useBlob || !process.env.VERCEL;
 
@@ -25,13 +25,30 @@ async function versions(doc: Doc): Promise<string[]> {
   return files.filter((f) => f.endsWith('.json')).sort().reverse().map((f) => path.join(DIR, doc, f));
 }
 
-export async function read<T>(doc: Doc): Promise<T | null> {
-  const [latest] = await versions(doc);
-  if (!latest) return null;
-  if (!useBlob) return JSON.parse(await readFile(latest, 'utf8')) as T;
-  const r = await fetch(latest);
-  if (!r.ok) throw new Error(`خواندن ${doc} ناموفق بود (${r.status})`);
-  return (await r.json()) as T;
+const DOCS: Doc[] = ['catalog', 'edits', 'settings', 'content'];
+export interface Saved { docs: Partial<Record<Doc, unknown>>; catalogVersions: number }
+
+/**
+ * آخرین نسخه‌ی همه‌ی سندها با یک درخواست فهرست. سهمیه‌ی رایگان Blob ماهی ۲۰۰۰ درخواست list و put است و با پر شدنش
+ * کل انبار بسته می‌شود؛ پس صفحه‌ها نباید مستقیم این را صدا بزنند (data.ts نتیجه را نگه می‌دارد).
+ */
+export async function readAll(): Promise<Saved> {
+  const files = new Map<Doc, string[]>();
+  if (useBlob) {
+    const { blobs } = await list({ prefix: 'data/', limit: 1000 });
+    blobs.sort((a, b) => (a.pathname < b.pathname ? 1 : -1));
+    for (const d of DOCS) files.set(d, blobs.filter((b) => b.pathname.startsWith(`data/${d}/`)).map((b) => b.url));
+  } else for (const d of DOCS) files.set(d, await versions(d));
+  const docs: Saved['docs'] = {};
+  await Promise.all(DOCS.map(async (d) => {
+    const latest = files.get(d)![0];
+    if (!latest) return;
+    if (!useBlob) { docs[d] = JSON.parse(await readFile(latest, 'utf8')); return; }
+    const r = await fetch(latest, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`خواندن ${d} ناموفق بود (${r.status})`);
+    docs[d] = await r.json();
+  }));
+  return { docs, catalogVersions: files.get('catalog')!.length };
 }
 
 export async function write(doc: Doc, data: unknown) {
@@ -59,7 +76,6 @@ export async function undo(doc: Doc) {
   else await rm(latest, { force: true });
   return true;
 }
-export const versionCount = async (doc: Doc) => (await versions(doc)).length;
 
 const MEDIA: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4' };
 export const mediaType = (name: string) => MEDIA[name.split('.').pop() ?? ''];

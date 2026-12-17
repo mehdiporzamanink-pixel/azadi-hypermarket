@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import seedCatalog from '../data/seed/catalog.json';
 import seedPhotos from '../data/seed/photos.json';
 import { seedContent } from '../data/seed/content';
@@ -8,7 +8,7 @@ import { PRODUCT_BY_ID, fullName } from '../data/products';
 import { CATEGORIES, HIDDEN_SUBS, SUB, SUBS, classify, type CategoryId, type SubId } from '../lib/classify';
 import { categoryOf, type Product, type Settings } from '../lib/product';
 import { cleanName, faName } from '../lib/text';
-import { read, write, type Doc } from './store';
+import { readAll, useBlob, write, type Doc, type Saved } from './store';
 
 // ---------- شکل داده‌ها ----------
 /** ردیف اکسل: [بارکد، نام، قیمت به تومان، موجودی] */
@@ -30,10 +30,33 @@ const DEFAULTS: SiteSettings = {
   coupons: [{ code: 'AZADI10', percent: 10, on: true }],
 };
 
-export const getCatalogDoc = cache(async () => (await read<Catalog>('catalog')) ?? (seedCatalog as unknown as Catalog));
-export const getEdits = cache(async () => (await read<Edits>('edits')) ?? {});
-export const getSettings = cache(async (): Promise<SiteSettings> => ({ ...DEFAULTS, ...(await read<Partial<SiteSettings>>('settings')) }));
-export const getContent = cache(async () => (await read<Content>('content')) ?? seedContent);
+const catalogOf = ({ docs }: Saved) => (docs.catalog as Catalog) ?? (seedCatalog as unknown as Catalog);
+const editsOf = ({ docs }: Saved) => (docs.edits as Edits) ?? {};
+const settingsOf = ({ docs }: Saved): SiteSettings => ({ ...DEFAULTS, ...(docs.settings as Partial<SiteSettings>) });
+const contentOf = ({ docs }: Saved) => (docs.content as Content) ?? seedContent;
+
+/** یک نسخه برای همه‌ی صفحه‌ها؛ با هر ذخیره در پنل تازه می‌شود، نه با هر بازدید */
+const kept = unstable_cache(readAll, ['store'], { tags: ['store'], revalidate: 21_600 });
+let downUntil = 0;
+/** انبار در دسترس نباشد، فروشگاه با داده‌ی همراه پروژه باز می‌ماند و بعداً خودش دوباره سر می‌زند */
+const saved = cache(async (): Promise<Saved> => {
+  const none: Saved = { docs: {}, catalogVersions: 0 };
+  if (!useBlob) return readAll();
+  if (Date.now() < downUntil) return none;
+  try { return await kept(); } catch (e) {
+    console.error('store down, using bundled data', e);
+    downUntil = Date.now() + 15 * 60_000;
+    return none;
+  }
+});
+export const getSettings = cache(async () => settingsOf(await saved()));
+export const getContent = cache(async () => contentOf(await saved()));
+
+/** فقط برای پنل: مستقیم از انبار و بدون داده‌ی جایگزین، تا ذخیره‌ی بعدی روی داده‌ی واقعی بنشیند */
+export async function openStore() {
+  const s = await readAll();
+  return { catalog: catalogOf(s), edits: editsOf(s), settings: settingsOf(s), content: contentOf(s), items: itemsOf(s), backups: s.catalogVersions };
+}
 
 // ---------- کاتالوگ ----------
 /** قیمت یا موجودی‌ای که تقریباً حتماً اشتباه تایپی است؛ چنین کالایی روی سایت نمی‌آید */
@@ -59,16 +82,17 @@ export function buildItem([id, raw, xlsPrice, xlsStock]: Row, saved: Edit = {}, 
   return item;
 }
 
-export const getAllItems = cache(async () => {
-  const [{ rows, at }, edits] = await Promise.all([getCatalogDoc(), getEdits()]);
+function itemsOf(s: Saved) {
+  const { rows, at } = catalogOf(s);
+  const edits = editsOf(s);
   return rows.map((r) => buildItem(r, edits[r[0]], at));
-});
+}
 
 const rank = (p: Product) => (p.photo ? 0 : PRODUCT_BY_ID.has(p.id) ? 1 : 2);
 
 /** فقط چیزی که مشتری باید ببیند */
 export const getProducts = cache(async (): Promise<Product[]> =>
-  (await getAllItems())
+  itemsOf(await saved())
     .filter((i) => !i.hidden && !i.odd && i.stock > 0)
     .map(({ id, name, sub, price, stock, photo }) => ({ id, name: faName(name), sub, price, stock, ...(photo && { photo }) }))
     .sort((a, b) => rank(a) - rank(b) || Math.min(b.stock, 30) - Math.min(a.stock, 30)));
@@ -112,4 +136,4 @@ export async function save(doc: Doc, data: unknown) {
   refresh();
 }
 /** همه‌ی صفحه‌های ساخته‌شده با داده‌ی تازه دوباره ساخته می‌شوند */
-export const refresh = () => { revalidatePath('/', 'layout'); };
+export const refresh = () => { downUntil = 0; revalidateTag('store', { expire: 0 }); revalidatePath('/', 'layout'); };

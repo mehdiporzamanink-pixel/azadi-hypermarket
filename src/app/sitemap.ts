@@ -3,6 +3,8 @@ import { CATEGORIES } from '../lib/classify';
 import { SHOP } from '../lib/shop';
 import { getContent, getProducts, getSubs } from '../server/data';
 
+export const revalidate = 21600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, { articles }, subs] = await Promise.all([getProducts(), getContent(), getSubs()]);
   return [

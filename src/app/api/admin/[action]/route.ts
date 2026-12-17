@@ -3,10 +3,10 @@ import { SUB } from '../../../../lib/classify';
 import { cleanId } from '../../../../lib/product';
 import { adminReady, isAdmin, login, logout } from '../../../../server/auth';
 import {
-  getAllItems, getCatalogDoc, getContent, getEdits, getSettings, refresh, save,
+  openStore, refresh, save,
   type Article, type Catalog, type Content, type Edit, type Post, type Row, type SiteSettings,
 } from '../../../../server/data';
-import { canWrite, saveMedia, undo, versionCount } from '../../../../server/store';
+import { canWrite, saveMedia, undo } from '../../../../server/store';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ action: string }> };
@@ -61,7 +61,7 @@ function cleanContent(v: { posts?: unknown; articles?: unknown }): Content {
 }
 
 async function state() {
-  const [doc, items, settings, content, backups] = await Promise.all([getCatalogDoc(), getAllItems(), getSettings(), getContent(), versionCount('catalog')]);
+  const { catalog: doc, items, settings, content, backups } = await openStore();
   return { catalog: { at: doc.at, file: doc.file, total: doc.total }, items, settings, content, canUndo: backups > 0, canWrite, blob: !!process.env.BLOB_READ_WRITE_TOKEN };
 }
 export type AdminState = Awaited<ReturnType<typeof state>>;
@@ -69,7 +69,7 @@ export type AdminState = Awaited<ReturnType<typeof state>>;
 export async function GET(_: Request, { params }: Ctx) {
   if ((await params).action !== 'state') return fail('NOT_FOUND', 404);
   if (!(await isAdmin())) return fail('LOGIN', 401);
-  return ok(await state());
+  try { return ok(await state()); } catch (e) { console.error('admin state', e); return fail('STORE_DOWN', 503); }
 }
 
 export async function POST(req: Request, { params }: Ctx) {
@@ -126,14 +126,13 @@ export async function POST(req: Request, { params }: Ctx) {
       const id = cleanId(body.id);
       const price = int(body.price, 0, 1e11);
       const stock = int(body.stock, 0, 1e6);
-      const doc = await getCatalogDoc();
+      const { catalog: doc, edits: all } = await openStore();
       if (price === null || stock === null || !doc.rows.some((r) => r[0] === id)) return fail('BAD_REQUEST');
-      const all = await getEdits();
       await save('edits', { ...all, [id]: { ...all[id], fix: { price, stock, at: doc.at } } });
       return ok();
     }
     if (action === 'edits') {
-      const all = { ...(await getEdits()) };
+      const all = { ...(await openStore()).edits };
       for (const [id, patch] of Object.entries((body.edits ?? {}) as Record<string, Record<string, unknown> | null>).slice(0, 5000)) {
         if (!/^\d{1,24}$/.test(id)) continue;
         if (patch === null) { delete all[id]; continue; }
