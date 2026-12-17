@@ -13,7 +13,7 @@ await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.setContent(`<!doctype html><html dir="rtl"><style>
-@font-face{font-family:Lalezar;src:url(data:font/woff2;base64,${await b64('fonts/lalezar.woff2')})}
+@font-face{font-family:Lalezar;src:url(data:font/woff2;base64,${await b64('fonts/lalezar-fa.woff2')})}
 @font-face{font-family:Vazirmatn;font-weight:100 900;src:url(data:font/woff2;base64,${await b64('fonts/vazirmatn.woff2')})}
 body{margin:0;width:1200px;height:630px;background:#FF8F02;color:#000;display:grid;grid-template-columns:1fr 600px;align-items:center;overflow:hidden}
 div{padding-inline-start:70px}b{display:block;font:400 92px/1.1 Lalezar}span{display:block;font:600 34px/1.6 Vazirmatn;margin-top:22px}
